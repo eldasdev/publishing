@@ -36,6 +36,8 @@ const mockPublication = {
   cover_image_url: "/sample-cover.jpg",
   is_published: true,
   featured: true,
+  citations: 127,
+  citation_index: 4.2,
   authors: [
     { id: 1, name: "Dr. Sarah Johnson", bio: "Healthcare informatics specialist with 15 years of experience", institution: "Harvard Medical School" },
     { id: 2, name: "Dr. Michael Chen", bio: "Digital health researcher and consultant", institution: "Stanford University" }
@@ -59,21 +61,27 @@ const relatedPublications = [
     title: "AI Ethics in Healthcare Decision Making",
     authors: [{ name: "Dr. Emily Rodriguez" }],
     publication_type: "article",
-    publication_date: "2024-01-10"
+    publication_date: "2024-01-10",
+    citations: 89,
+    citation_index: 3.8
   },
   {
     id: 3,
     title: "Telemedicine Implementation Strategies",
     authors: [{ name: "Prof. James Thompson" }],
     publication_type: "case_study",
-    publication_date: "2024-01-08"
+    publication_date: "2024-01-08",
+    citations: 67,
+    citation_index: 3.5
   },
   {
     id: 4,
     title: "Digital Health Policy and Regulation",
     authors: [{ name: "Dr. Lisa Park" }],
     publication_type: "article",
-    publication_date: "2024-01-05"
+    publication_date: "2024-01-05",
+    citations: 45,
+    citation_index: 3.2
   }
 ]
 
@@ -89,6 +97,39 @@ export default function PublicationDetail() {
       month: 'long',
       day: 'numeric'
     })
+  }
+
+  const handleShare = async () => {
+    const url = window.location.href
+    const title = publication.title
+
+    if (navigator.share) {
+      // Use Web Share API if available (mobile)
+      try {
+        await navigator.share({
+          title: title,
+          url: url
+        })
+      } catch (error) {
+        console.log('Error sharing:', error)
+      }
+    } else {
+      // Fallback to clipboard
+      try {
+        await navigator.clipboard.writeText(url)
+        alert('Link copied to clipboard!')
+      } catch (error) {
+        console.log('Error copying to clipboard:', error)
+        // Fallback for older browsers
+        const textArea = document.createElement('textarea')
+        textArea.value = url
+        document.body.appendChild(textArea)
+        textArea.select()
+        document.execCommand('copy')
+        document.body.removeChild(textArea)
+        alert('Link copied to clipboard!')
+      }
+    }
   }
 
   return (
@@ -120,7 +161,7 @@ export default function PublicationDetail() {
           </div>
           <div className="flex items-center space-x-2">
             <button className="p-2 text-slate-600 hover:text-slate-900">
-              <Share2 className="w-4 h-4" />
+              <Share2 className="w-4 h-4" onClick={handleShare} />
             </button>
             <button className="p-2 text-slate-600 hover:text-slate-900">
               <Bookmark className="w-4 h-4" />
@@ -163,6 +204,17 @@ export default function PublicationDetail() {
           {publication.pages && <span>{publication.pages} pages</span>}
           {publication.word_count && <span>{publication.word_count.toLocaleString()} words</span>}
           {publication.doi && <span>DOI: {publication.doi}</span>}
+          {publication.citations && (
+            <div className="flex items-center space-x-1">
+              <TrendingUp className="w-4 h-4" />
+              <span>{publication.citations} citations</span>
+            </div>
+          )}
+          {publication.citation_index && (
+            <div className="bg-slate-100 text-slate-700 px-2 py-1 rounded text-xs font-medium">
+              Citation Index: {publication.citation_index}
+            </div>
+          )}
         </div>
 
         {/* Topics */}

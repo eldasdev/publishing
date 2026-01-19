@@ -1,60 +1,31 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, BookOpen, Users, Award, TrendingUp } from 'lucide-react'
+import { ArrowRight, BookOpen, Users, Award, TrendingUp, Upload } from 'lucide-react'
 import PublicationCard from '../components/PublicationCard'
+import { usePublications, useAuthors, useCollections, useUser } from '../hooks'
 
-// Mock data - replace with actual API calls
-const featuredPublications = [
-  {
-    id: 1,
-    title: "Digital Transformation in Healthcare: A Comprehensive Analysis",
-    subtitle: "Examining the impact of technology on patient care and organizational efficiency",
-    abstract: "This comprehensive study explores how digital technologies are reshaping healthcare delivery, from electronic health records to AI-driven diagnostics.",
-    publication_type: "article",
-    access_level: "free",
-    publication_date: "2024-01-15",
-    authors: [{ id: 1, name: "Dr. Sarah Johnson" }, { id: 2, name: "Dr. Michael Chen" }],
-    topics: [
-      { id: 1, name: "Healthcare" },
-      { id: 2, name: "Digital Transformation" },
-      { id: 3, name: "Technology" }
-    ]
-  },
-  {
-    id: 2,
-    title: "Sustainable Business Practices: Case Studies from Fortune 500 Companies",
-    subtitle: "Real-world examples of corporate sustainability initiatives",
-    publication_type: "case_study",
-    access_level: "paid",
-    publication_date: "2024-01-10",
-    authors: [{ id: 3, name: "Prof. Robert Williams" }],
-    topics: [
-      { id: 4, name: "Sustainability" },
-      { id: 5, name: "Corporate Strategy" }
-    ]
-  },
-  {
-    id: 3,
-    title: "The Future of Work: Remote Collaboration and Productivity",
-    publication_type: "book",
-    access_level: "paid",
-    publication_date: "2024-01-05",
-    authors: [{ id: 4, name: "Dr. Emily Rodriguez" }, { id: 5, name: "Dr. James Thompson" }],
-    topics: [
-      { id: 6, name: "Remote Work" },
-      { id: 7, name: "Productivity" },
-      { id: 8, name: "Management" }
-    ]
-  }
-]
-
+// Stats data - will be replaced with real API data in the future
 const stats = [
   { label: "Publications", value: "2,847", icon: BookOpen },
   { label: "Authors", value: "1,203", icon: Users },
-  { label: "Institutions", value: "487", icon: Award },
-  { label: "Downloads", value: "156K", icon: TrendingUp }
+  { label: "Total Citations", value: "45.2K", icon: TrendingUp },
+  { label: "Avg Citation Index", value: "3.8", icon: Award }
 ]
 
 export default function Home() {
+  // Fetch featured publications, authors, and collections
+  const { data: publicationsData, isLoading: publicationsLoading } = usePublications({
+    featured: true,
+    limit: 3
+  })
+  const { data: authorsData, isLoading: authorsLoading } = useAuthors(0, 6)
+  const { data: collectionsData, isLoading: collectionsLoading } = useCollections(0, 8, true)
+  const { data: user } = useUser()
+
+  const featuredPublications = publicationsData?.publications || []
+  const mostCitedAuthors = authorsData || []
+  const featuredCollections = collectionsData || []
+  const isAuthenticated = !!user
+
   return (
     <div>
       {/* Hero Section */}
@@ -74,9 +45,16 @@ export default function Home() {
                 Browse Publications
                 <ArrowRight className="w-5 h-5 ml-2" />
               </Link>
-              <Link to="/register" className="btn btn-outline text-lg px-8 py-3">
-                Join Our Community
-              </Link>
+              {isAuthenticated ? (
+                <Link to="/dashboard" className="btn bg-green-600 text-white hover:bg-green-700 text-lg px-8 py-3">
+                  <Upload className="w-5 h-5 mr-2" />
+                  Go to Dashboard
+                </Link>
+              ) : (
+                <Link to="/register" className="btn btn-outline text-lg px-8 py-3">
+                  Join Our Community
+                </Link>
+              )}
             </div>
           </div>
         </div>
@@ -109,11 +87,26 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
-            {featuredPublications.map(publication => (
-              <PublicationCard key={publication.id} publication={publication} showAbstract />
-            ))}
-          </div>
+          {publicationsLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="card animate-pulse">
+                  <div className="h-48 bg-slate-200 rounded-md mb-4"></div>
+                  <div className="space-y-3">
+                    <div className="h-4 bg-slate-200 rounded w-3/4"></div>
+                    <div className="h-4 bg-slate-200 rounded w-1/2"></div>
+                    <div className="h-4 bg-slate-200 rounded w-2/3"></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
+              {featuredPublications.map(publication => (
+                <PublicationCard key={publication.id} publication={publication} showAbstract />
+              ))}
+            </div>
+          )}
 
           <div className="text-center">
             <Link to="/publications" className="btn btn-outline text-lg px-8 py-3">
@@ -124,36 +117,111 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Categories Section */}
+      {/* Most Cited Authors Section */}
       <section className="py-16 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-slate-900 mb-4">Explore by Category</h2>
+            <h2 className="text-3xl font-bold text-slate-900 mb-4">Most Cited Authors</h2>
+            <p className="text-slate-600">Leading researchers ranked by citation impact</p>
+          </div>
+
+          {authorsLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {[...Array(6)].map((_, i) => (
+                <div key={i} className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden animate-pulse">
+                  <div className="p-6">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="w-8 h-8 bg-slate-200 rounded-full"></div>
+                      <div className="text-right">
+                        <div className="h-4 bg-slate-200 rounded w-16 mb-1"></div>
+                        <div className="h-3 bg-slate-200 rounded w-12"></div>
+                      </div>
+                    </div>
+                    <div className="h-4 bg-slate-200 rounded w-3/4 mb-1"></div>
+                    <div className="h-3 bg-slate-200 rounded w-1/2 mb-2"></div>
+                    <div className="h-3 bg-slate-200 rounded w-1/4"></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {mostCitedAuthors.slice(0, 6).map((author, index) => (
+                <div key={author.id} className="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-shadow">
+                  <div className="p-6">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center space-x-2">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
+                          index === 0 ? 'bg-yellow-100 text-yellow-800' :
+                          index === 1 ? 'bg-slate-100 text-slate-800' :
+                          index === 2 ? 'bg-orange-100 text-orange-800' :
+                          'bg-slate-50 text-slate-600'
+                        }`}>
+                          {index + 1}
+                        </div>
+                        <Award className={`w-4 h-4 ${
+                          index < 3 ? 'text-yellow-600' : 'text-slate-400'
+                        }`} />
+                      </div>
+                      <div className="text-right">
+                        <div className="text-lg font-bold text-slate-900">
+                          {(author.citations_count || 0).toLocaleString()}
+                        </div>
+                        <div className="text-xs text-slate-500">citations</div>
+                      </div>
+                    </div>
+                    <h3 className="font-semibold text-slate-900 mb-1">{author.name}</h3>
+                    <p className="text-sm text-slate-600 mb-2">{author.institution}</p>
+                    <div className="text-xs text-slate-500">
+                      H-Index: {author.h_index || 0}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Collections Section */}
+      <section className="py-16 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-slate-900 mb-4">Explore Collections</h2>
             <p className="text-lg text-slate-600">
-              Find publications in your area of interest
+              Discover curated series of publications on specialized topics
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {[
-              { name: "Business Strategy", count: 342, color: "bg-blue-50 text-blue-700" },
-              { name: "Healthcare", count: 198, color: "bg-green-50 text-green-700" },
-              { name: "Technology", count: 267, color: "bg-purple-50 text-purple-700" },
-              { name: "Education", count: 156, color: "bg-orange-50 text-orange-700" },
-              { name: "Finance", count: 234, color: "bg-red-50 text-red-700" },
-              { name: "Marketing", count: 189, color: "bg-pink-50 text-pink-700" },
-              { name: "Leadership", count: 145, color: "bg-indigo-50 text-indigo-700" },
-              { name: "Innovation", count: 98, color: "bg-teal-50 text-teal-700" }
-            ].map(category => (
-              <Link
-                key={category.name}
-                to={`/publications?topic=${category.name.toLowerCase().replace(' ', '-')}`}
-                className={`p-6 rounded-lg border border-slate-200 hover:border-slate-300 hover:shadow-md transition-all duration-200 ${category.color}`}
-              >
-                <h3 className="font-semibold text-lg mb-2">{category.name}</h3>
-                <p className="text-sm opacity-75">{category.count} publications</p>
-              </Link>
-            ))}
+          {collectionsLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[...Array(8)].map((_, i) => (
+                <div key={i} className="p-6 rounded-lg border border-slate-200 animate-pulse">
+                  <div className="h-4 bg-slate-200 rounded w-3/4 mb-2"></div>
+                  <div className="h-3 bg-slate-200 rounded w-1/2"></div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {featuredCollections.slice(0, 8).map(collection => (
+                <Link
+                  key={collection.id}
+                  to={`/collections/${collection.id}`}
+                  className="p-6 rounded-lg border border-slate-200 hover:border-slate-300 hover:shadow-md transition-all duration-200 bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-700 hover:from-blue-100 hover:to-indigo-100"
+                >
+                  <h3 className="font-semibold text-lg mb-2">{collection.title}</h3>
+                  <p className="text-sm opacity-75 mb-2 line-clamp-2">{collection.description}</p>
+                  <p className="text-xs opacity-60">{collection.publication_count || 0} publications</p>
+                </Link>
+              ))}
+            </div>
+          )}
+
+          <div className="text-center mt-8">
+            <Link to="/collections" className="btn btn-outline">
+              View All Collections
+            </Link>
           </div>
         </div>
       </section>
@@ -169,7 +237,7 @@ export default function Home() {
             <Link to="/register" className="btn bg-white text-slate-900 hover:bg-slate-50 text-lg px-8 py-3">
               Get Started Free
             </Link>
-            <Link to="/institutional" className="btn btn-outline border-white text-white hover:bg-white hover:text-slate-900 text-lg px-8 py-3">
+            <Link to="/institutional" className="btn bg-white text-slate-900 hover:bg-slate-50 hover:bg-transparent hover:text-white text-lg px-8 py-3">
               Institutional Access
             </Link>
           </div>

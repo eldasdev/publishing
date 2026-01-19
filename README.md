@@ -49,7 +49,7 @@ A professional academic and business publishing platform built with FastAPI (bac
 ### One-Command Setup (Recommended)
 
 ```bash
-python setup.py
+python run_setup.py
 ```
 
 This automatically:
@@ -69,16 +69,16 @@ This automatically:
 
 1. **Create virtual environment:**
    ```bash
-   python -m venv venv
+   python -m venv backend/venv
    ```
 
 2. **Activate environment:**
    ```bash
    # Windows
-   venv\Scripts\activate
+   backend\venv\Scripts\activate
 
    # macOS/Linux
-   source venv/bin/activate
+   source backend/venv/bin/activate
    ```
 
 3. **Install dependencies:**
@@ -88,7 +88,7 @@ This automatically:
 
 4. **Setup database and sample data:**
    ```bash
-   python backend/setup_db.py
+   python backend/init_database.py
    ```
 
 5. **Start the backend server:**
@@ -126,10 +126,10 @@ This automatically:
 │   │   ├── models/         # SQLAlchemy models
 │   │   ├── routers/        # FastAPI route handlers
 │   │   ├── schemas/        # Pydantic validation schemas
-│   │   └── tests/          # Unit tests
+│   │   └── services/       # Business logic services
+│   ├── init_database.py    # Database initialization script
 │   ├── requirements.txt
-│   ├── setup_db.py        # Database setup script
-│   └── create_sample_data.py
+│   └── venv/               # Virtual environment
 ├── frontend/
 │   ├── src/
 │   │   ├── components/     # Reusable React components
@@ -140,7 +140,9 @@ This automatically:
 │   ├── package.json
 │   ├── tailwind.config.js
 │   └── vite.config.ts
-├── setup.py               # One-command setup script
+├── run_setup.py           # One-command setup script
+├── start_backend.bat      # Windows backend starter
+├── start_frontend.bat     # Windows frontend starter
 └── README.md
 ```
 

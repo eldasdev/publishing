@@ -1,25 +1,9 @@
 import { useState } from 'react'
 import { Search, Filter, SlidersHorizontal } from 'lucide-react'
 import PublicationCard from '../components/PublicationCard'
+import { usePublications } from '../hooks'
 
-// Mock data - replace with actual API calls
-const mockPublications = Array.from({ length: 20 }, (_, i) => ({
-  id: i + 1,
-  title: `Publication ${i + 1}: ${['Digital Transformation', 'Sustainable Practices', 'Leadership Excellence', 'Innovation Strategies', 'Market Analysis'][i % 5]} in Modern Business`,
-  subtitle: `Comprehensive analysis of ${['technology adoption', 'environmental responsibility', 'management techniques', 'creative processes', 'economic trends'][i % 5]} and their impact`,
-  abstract: `This publication explores the critical aspects of ${['digital transformation', 'sustainability initiatives', 'leadership development', 'innovation management', 'market dynamics'][i % 5]} in contemporary business environments.`,
-  publication_type: ['article', 'case_study', 'book', 'teaching_note'][i % 4],
-  access_level: i % 3 === 0 ? 'paid' : 'free',
-  publication_date: `2024-${String(Math.floor(i / 2) + 1).padStart(2, '0')}-${String((i % 28) + 1).padStart(2, '0')}`,
-  authors: [
-    { id: 1, name: `Dr. Author ${i + 1}` },
-    ...(i % 3 === 0 ? [{ id: 2, name: `Prof. Co-Author ${i + 1}` }] : [])
-  ],
-  topics: [
-    { id: 1, name: ['Business', 'Technology', 'Healthcare', 'Education', 'Finance'][i % 5] },
-    { id: 2, name: ['Strategy', 'Innovation', 'Management', 'Analysis', 'Development'][i % 5] }
-  ]
-}))
+// Publication data is now loaded from the API using usePublications hook
 
 const publicationTypes = [
   { value: 'article', label: 'Articles' },
@@ -42,16 +26,41 @@ export default function Publications() {
   const [sortBy, setSortBy] = useState('newest')
   const [showFilters, setShowFilters] = useState(false)
 
-  // Filter publications based on current filters
-  const filteredPublications = mockPublications.filter(pub => {
-    const matchesSearch = !searchQuery ||
-      pub.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      pub.abstract?.toLowerCase().includes(searchQuery.toLowerCase())
+  // Build API parameters from filters
+  const buildApiParams = () => {
+    const params: any = {
+      limit: 50, // Load more publications
+      is_published: true
+    }
 
+    if (searchQuery) {
+      params.query = searchQuery
+    }
+
+    if (selectedTypes.length > 0) {
+      params.publication_type = selectedTypes[0] // API expects single type, but we can extend this
+    }
+
+    if (selectedAccess.length > 0) {
+      params.access_level = selectedAccess[0] // API expects single access level
+    }
+
+    // For now, we'll filter client-side for multiple selections
+    // In a production app, you'd modify the API to accept arrays
+
+    return params
+  }
+
+  // Use real API hook
+  const { data: publicationsData, isLoading, error } = usePublications(buildApiParams())
+  const allPublications = publicationsData?.publications || []
+
+  // Client-side filtering for complex filters
+  const filteredPublications = allPublications.filter(pub => {
     const matchesType = selectedTypes.length === 0 || selectedTypes.includes(pub.publication_type)
     const matchesAccess = selectedAccess.length === 0 || selectedAccess.includes(pub.access_level)
 
-    return matchesSearch && matchesType && matchesAccess
+    return matchesType && matchesAccess
   })
 
   // Sort publications
@@ -63,6 +72,10 @@ export default function Publications() {
         return new Date(a.publication_date).getTime() - new Date(b.publication_date).getTime()
       case 'title':
         return a.title.localeCompare(b.title)
+      case 'citations-high':
+        return (b.citations || 0) - (a.citations || 0)
+      case 'citations-low':
+        return (a.citations || 0) - (b.citations || 0)
       default:
         return 0
     }
@@ -118,6 +131,8 @@ export default function Publications() {
             <option value="newest">Newest First</option>
             <option value="oldest">Oldest First</option>
             <option value="title">Title A-Z</option>
+            <option value="citations-high">Most Cited</option>
+            <option value="citations-low">Least Cited</option>
           </select>
 
           {/* Filter Toggle */}
@@ -176,14 +191,33 @@ export default function Publications() {
 
       {/* Results Summary */}
       <div className="mb-6">
-        <p className="text-slate-600">
-          Showing {sortedPublications.length} publication{sortedPublications.length !== 1 ? 's' : ''}
-          {searchQuery && ` for "${searchQuery}"`}
-        </p>
+        {isLoading ? (
+          <p className="text-slate-600">Loading publications...</p>
+        ) : error ? (
+          <p className="text-red-600">Error loading publications. Please try again.</p>
+        ) : (
+          <p className="text-slate-600">
+            Showing {sortedPublications.length} publication{sortedPublications.length !== 1 ? 's' : ''}
+            {searchQuery && ` for "${searchQuery}"`}
+          </p>
+        )}
       </div>
 
       {/* Publications Grid */}
-      {sortedPublications.length > 0 ? (
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="card animate-pulse">
+              <div className="h-48 bg-slate-200 rounded-md mb-4"></div>
+              <div className="space-y-3">
+                <div className="h-4 bg-slate-200 rounded w-3/4"></div>
+                <div className="h-4 bg-slate-200 rounded w-1/2"></div>
+                <div className="h-4 bg-slate-200 rounded w-2/3"></div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : sortedPublications.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {sortedPublications.map(publication => (
             <PublicationCard key={publication.id} publication={publication} />
@@ -191,7 +225,9 @@ export default function Publications() {
         </div>
       ) : (
         <div className="text-center py-12">
-          <p className="text-slate-600 text-lg mb-4">No publications found matching your criteria.</p>
+          <p className="text-slate-600 text-lg mb-4">
+            {error ? 'Error loading publications.' : 'No publications found matching your criteria.'}
+          </p>
           <button
             onClick={() => {
               setSearchQuery('')

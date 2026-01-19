@@ -1,15 +1,16 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { Search, Menu, User, LogOut } from 'lucide-react'
 import { useState } from 'react'
+import { useUser, useLogout } from '../hooks'
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
   const navigate = useNavigate()
 
-  // Mock authentication state - replace with actual auth logic
-  const isAuthenticated = false
-  const user = null
+  const { data: user, isLoading: userLoading } = useUser()
+  const isAuthenticated = !!user
+  const logout = useLogout()
 
   return (
     <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
@@ -55,23 +56,32 @@ export default function Header() {
                 {isUserMenuOpen && (
                   <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-slate-200 py-1">
                     <Link
+                      to="/dashboard"
+                      className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-100"
+                      onClick={() => setIsUserMenuOpen(false)}
+                    >
+                      My Dashboard
+                    </Link>
+                    <Link
                       to="/profile"
                       className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-100"
                       onClick={() => setIsUserMenuOpen(false)}
                     >
-                      Profile
+                      Profile Settings
                     </Link>
-                    <Link
-                      to="/admin"
-                      className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-100"
-                      onClick={() => setIsUserMenuOpen(false)}
-                    >
-                      Admin Dashboard
-                    </Link>
+                    {user?.role === 'admin' && (
+                      <Link
+                        to="/admin"
+                        className="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-100"
+                        onClick={() => setIsUserMenuOpen(false)}
+                      >
+                        Admin Dashboard
+                      </Link>
+                    )}
                     <button
                       className="block w-full text-left px-4 py-2 text-sm text-slate-700 hover:bg-slate-100"
                       onClick={() => {
-                        // Handle logout
+                        logout()
                         setIsUserMenuOpen(false)
                       }}
                     >
@@ -127,6 +137,15 @@ export default function Header() {
               >
                 Authors
               </Link>
+              {isAuthenticated && (
+                <Link
+                  to="/dashboard"
+                  className="text-slate-700 hover:text-slate-900 font-medium"
+                  onClick={() => setIsMenuOpen(false)}
+                >
+                  My Dashboard
+                </Link>
+              )}
               {!isAuthenticated && (
                 <div className="flex flex-col space-y-2 pt-4 border-t border-slate-200">
                   <Link

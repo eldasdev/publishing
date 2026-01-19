@@ -1,24 +1,24 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
+import { useLogin } from '../hooks'
 
 export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const navigate = useNavigate()
+
+  const login = useLogin()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
 
-    // Mock login - replace with actual authentication
-    setTimeout(() => {
-      setIsLoading(false)
-      // Simulate successful login
-      navigate('/')
-    }, 1000)
+    try {
+      await login.mutateAsync({ email, password })
+    } catch (error) {
+      console.error('Login failed:', error)
+      // Error handling is done in the useLogin hook
+    }
   }
 
   return (
@@ -89,6 +89,14 @@ export default function Login() {
             </div>
           </div>
 
+          {login.error && (
+            <div className="bg-red-50 border border-red-200 rounded-md p-4">
+              <p className="text-sm text-red-600">
+                Login failed. Please check your credentials and try again.
+              </p>
+            </div>
+          )}
+
           <div className="flex items-center justify-between">
             <div className="flex items-center">
               <input
@@ -112,10 +120,10 @@ export default function Login() {
           <div>
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={login.isPending}
               className="btn btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isLoading ? 'Signing in...' : 'Sign in'}
+              {login.isPending ? 'Signing in...' : 'Sign in'}
             </button>
           </div>
 

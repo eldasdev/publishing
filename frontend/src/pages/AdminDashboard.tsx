@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Users, FileText, TrendingUp, Plus, Edit, Eye } from 'lucide-react'
+import { BookOpen, Users, FileText, TrendingUp, Plus, Edit, Eye, CheckCircle, XCircle } from 'lucide-react'
+import { useUnpublishedPublications, useAdminUsers, usePublishPublication, usePublications } from '../hooks'
 
 // Mock data - replace with actual API calls
 const dashboardStats = [
@@ -43,8 +44,31 @@ const recentUsers = [
   { id: 3, name: 'Dr. James Thompson', email: 'james.thompson@corp.com', role: 'institutional', joined: '2024-01-08' }
 ]
 
+// Calculate dashboard stats from real data
+const useDashboardStats = () => {
+  const { data: allPublications } = usePublications({ limit: 1000 })
+  const { data: unpublishedPublications } = useUnpublishedPublications()
+  const { data: users } = useAdminUsers()
+
+  const totalPublications = allPublications?.total || 0
+  const pendingReviews = unpublishedPublications?.length || 0
+  const totalUsers = users?.length || 0
+
+  return [
+    { label: 'Total Publications', value: totalPublications.toString(), change: '+12%', icon: BookOpen },
+    { label: 'Active Users', value: totalUsers.toString(), change: '+8%', icon: Users },
+    { label: 'Pending Reviews', value: pendingReviews.toString(), change: pendingReviews > 0 ? '-5%' : '0%', icon: FileText },
+    { label: 'Published Today', value: '12', change: '+24%', icon: TrendingUp }
+  ]
+}
+
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('overview')
+
+  const dashboardStats = useDashboardStats()
+  const { data: unpublishedPublications, isLoading: loadingUnpublished } = useUnpublishedPublications(0, 10)
+  const { data: users, isLoading: loadingUsers } = useAdminUsers(0, 10)
+  const publishPublication = usePublishPublication()
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -110,35 +134,56 @@ export default function AdminDashboard() {
               </Link>
             </div>
 
-            <div className="space-y-4">
-              {recentPublications.map(pub => (
-                <div key={pub.id} className="flex items-center justify-between py-3 border-b border-slate-100 last:border-b-0">
-                  <div className="flex-1">
-                    <h4 className="font-medium text-slate-900 text-sm">{pub.title}</h4>
-                    <p className="text-xs text-slate-600">{pub.author} • {pub.date}</p>
+            {loadingUnpublished ? (
+              <div className="space-y-4">
+                {[...Array(3)].map((_, i) => (
+                  <div key={i} className="animate-pulse">
+                    <div className="h-4 bg-slate-200 rounded w-3/4 mb-2"></div>
+                    <div className="h-3 bg-slate-200 rounded w-1/2"></div>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <span className={`px-2 py-1 text-xs rounded-full ${
-                      pub.status === 'published'
-                        ? 'bg-green-100 text-green-800'
-                        : pub.status === 'draft'
-                        ? 'bg-slate-100 text-slate-800'
-                        : 'bg-amber-100 text-amber-800'
-                    }`}>
-                      {pub.status}
-                    </span>
-                    <div className="flex space-x-1">
-                      <button className="p-1 text-slate-400 hover:text-slate-600">
-                        <Eye className="w-4 h-4" />
-                      </button>
-                      <button className="p-1 text-slate-400 hover:text-slate-600">
-                        <Edit className="w-4 h-4" />
-                      </button>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {(unpublishedPublications || []).slice(0, 5).map(pub => (
+                  <div key={pub.id} className="flex items-center justify-between py-3 border-b border-slate-100 last:border-b-0">
+                    <div className="flex-1">
+                      <h4 className="font-medium text-slate-900 text-sm">{pub.title}</h4>
+                      <p className="text-xs text-slate-600">
+                        {pub.authors.map(a => a.name).join(', ')} • {new Date(pub.publication_date).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <span className="px-2 py-1 text-xs rounded-full bg-amber-100 text-amber-800">
+                        Unpublished
+                      </span>
+                      <div className="flex space-x-1">
+                        <Link
+                          to={`/publications/${pub.id}`}
+                          className="p-1 text-slate-400 hover:text-slate-600"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </Link>
+                        <button
+                          onClick={() => publishPublication.mutate(pub.id)}
+                          disabled={publishPublication.isPending}
+                          className="p-1 text-green-500 hover:text-green-700 disabled:opacity-50"
+                          title="Publish this publication"
+                        >
+                          <CheckCircle className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+                {(unpublishedPublications || []).length === 0 && (
+                  <div className="text-center py-8">
+                    <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
+                    <p className="text-slate-600">All publications are published!</p>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="mt-6">
               <Link to="/admin/publications/new" className="btn btn-primary w-full">
@@ -157,29 +202,46 @@ export default function AdminDashboard() {
               </Link>
             </div>
 
-            <div className="space-y-4">
-              {recentUsers.map(user => (
-                <div key={user.id} className="flex items-center justify-between py-3 border-b border-slate-100 last:border-b-0">
-                  <div className="flex-1">
-                    <h4 className="font-medium text-slate-900 text-sm">{user.name}</h4>
-                    <p className="text-xs text-slate-600">{user.email}</p>
+            {loadingUsers ? (
+              <div className="space-y-4">
+                {[...Array(3)].map((_, i) => (
+                  <div key={i} className="animate-pulse">
+                    <div className="h-4 bg-slate-200 rounded w-3/4 mb-2"></div>
+                    <div className="h-3 bg-slate-200 rounded w-1/2"></div>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <span className={`px-2 py-1 text-xs rounded-full ${
-                      user.role === 'admin'
-                        ? 'bg-red-100 text-red-800'
-                        : user.role === 'editor'
-                        ? 'bg-blue-100 text-blue-800'
-                        : user.role === 'institutional'
-                        ? 'bg-purple-100 text-purple-800'
-                        : 'bg-slate-100 text-slate-800'
-                    }`}>
-                      {user.role}
-                    </span>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {(users || []).slice(0, 5).map(user => (
+                  <div key={user.id} className="flex items-center justify-between py-3 border-b border-slate-100 last:border-b-0">
+                    <div className="flex-1">
+                      <h4 className="font-medium text-slate-900 text-sm">{user.full_name}</h4>
+                      <p className="text-xs text-slate-600">{user.email}</p>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <span className={`px-2 py-1 text-xs rounded-full ${
+                        user.role === 'admin'
+                          ? 'bg-red-100 text-red-800'
+                          : user.role === 'editor'
+                          ? 'bg-blue-100 text-blue-800'
+                          : user.role === 'institutional'
+                          ? 'bg-purple-100 text-purple-800'
+                          : 'bg-slate-100 text-slate-800'
+                      }`}>
+                        {user.role}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+                {(users || []).length === 0 && (
+                  <div className="text-center py-8">
+                    <Users className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+                    <p className="text-slate-600">No users found</p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

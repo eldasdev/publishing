@@ -85,11 +85,17 @@ export default function AuthorProfile() {
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-slate-900">{author.citations_count.toLocaleString()}</div>
-                <div className="text-sm text-slate-600">Citations</div>
+                <div className="text-sm text-slate-600">Total Citations</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-slate-900">{author.h_index}</div>
                 <div className="text-sm text-slate-600">H-Index</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-slate-900">
+                  {(author.citations_count / author.publications_count).toFixed(1)}
+                </div>
+                <div className="text-sm text-slate-600">Avg Citations</div>
               </div>
             </div>
 

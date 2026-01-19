@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Calendar, User, FileText, BookOpen } from 'lucide-react'
+import CitationBadge from './CitationBadge'
 
 interface Author {
   id: number
@@ -22,6 +23,8 @@ interface Publication {
   authors: Author[]
   topics: Topic[]
   cover_image_url?: string
+  citations?: number
+  citation_index?: number
 }
 
 interface PublicationCardProps {
@@ -48,6 +51,7 @@ export default function PublicationCard({ publication, showAbstract = false }: P
         return <FileText className="w-4 h-4" />
     }
   }
+
 
   return (
     <article className="card hover:shadow-md transition-shadow duration-200">
@@ -105,6 +109,17 @@ export default function PublicationCard({ publication, showAbstract = false }: P
         <Calendar className="w-4 h-4 mr-1" />
         <span>{formatDate(publication.publication_date)}</span>
       </div>
+
+      {publication.citations !== undefined && (
+        <div className="mb-3">
+          <CitationBadge
+            citations={publication.citations}
+            citationIndex={publication.citation_index}
+            showIndex={!!publication.citation_index}
+            size="sm"
+          />
+        </div>
+      )}
 
       {publication.topics.length > 0 && (
         <div className="flex flex-wrap gap-1">
