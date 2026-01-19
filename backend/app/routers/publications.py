@@ -10,7 +10,7 @@ from ..schemas.publication import (
     PublicationCreate, PublicationUpdate, PublicationInDB,
     PublicationSearch, PublicationList
 )
-from ..auth.dependencies import get_current_active_user, require_editor, require_admin
+from ..auth.dependencies import get_current_user_optional, get_current_active_user, require_editor, require_admin
 from ..models.user import User
 
 router = APIRouter()
@@ -28,7 +28,7 @@ async def get_publications(
     is_published: bool = True,
     skip: int = 0,
     limit: int = 20,
-    current_user: Optional[User] = Depends(get_current_active_user)
+    current_user: Optional[User] = Depends(get_current_user_optional)
 ):
     # Base query with eager loading
     publications_query = db.query(Publication).options(
@@ -92,7 +92,7 @@ async def get_publications(
 async def get_publication(
     publication_id: int,
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_active_user)
+    current_user: Optional[User] = Depends(get_current_user_optional)
 ):
     publication = db.query(Publication).options(
         joinedload(Publication.authors).joinedload(PublicationAuthor.author),

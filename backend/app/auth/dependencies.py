@@ -1,6 +1,7 @@
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
+from typing import Optional
 from ..database.session import get_db
 from ..models.user import User, UserRole
 from .jwt import verify_token
@@ -25,6 +26,29 @@ def get_current_user(
     if user is None:
         raise credentials_exception
     return user
+
+def get_current_user_optional(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    authorization = request.headers.get("authorization")
+    if authorization is None:
+        return None
+
+    try:
+        # Extract token from "Bearer <token>" format
+        if not authorization.startswith("Bearer "):
+            return None
+
+        token = authorization[7:]  # Remove "Bearer " prefix
+        token_data = verify_token(token)
+        if token_data is None:
+            return None
+
+        user = db.query(User).filter(User.email == token_data["email"]).first()
+        return user
+    except:
+        return None
 
 def get_current_active_user(current_user: User = Depends(get_current_user)):
     if not current_user.is_active:

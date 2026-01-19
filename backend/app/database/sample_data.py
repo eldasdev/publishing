@@ -35,6 +35,18 @@ def create_sample_data(db: Session):
     db.add(editor_user)
     db.flush()
 
+    # Create regular user
+    regular_user = User(
+        email="user@academicpress.com",
+        hashed_password=get_password_hash("user123"),
+        full_name="Regular User",
+        role=UserRole.READER,
+        institution="Test University",
+        is_active=True
+    )
+    db.add(regular_user)
+    db.flush()
+
     # Create sample authors
     authors_data = [
         {

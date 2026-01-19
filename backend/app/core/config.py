@@ -1,9 +1,10 @@
+import os
 from pydantic_settings import BaseSettings
 from typing import List
 
 class Settings(BaseSettings):
-    # Database
-    DATABASE_URL: str = "sqlite:///./publishing.db"
+    # Database - Force SQLite in project root
+    DATABASE_URL: str = f"sqlite:///{os.path.join(os.path.dirname(os.path.dirname(__file__)), 'publishing.db')}"
 
     # JWT
     SECRET_KEY: str = "your-secret-key-here-change-in-production"
@@ -21,6 +22,7 @@ class Settings(BaseSettings):
     SEARCH_INDEX_NAME: str = "publications"
 
     class Config:
-        env_file = ".env"
+        # Disable .env file to force SQLite
+        env_file = None
 
 settings = Settings()

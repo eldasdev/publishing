@@ -5,7 +5,7 @@ from .database.session import engine
 from .database.base import Base
 from .routers import auth, publications, authors, collections, admin
 
-# Create database tables
+# Create database tables on startup
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
@@ -34,4 +34,5 @@ app.include_router(admin.router, prefix="/api/admin", tags=["Admin"])
 
 @app.get("/api/health")
 async def health_check():
+    """Health check endpoint"""
     return {"status": "healthy", "service": "Academic Publishing Platform"}
